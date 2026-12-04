@@ -1,17 +1,54 @@
+<div align="center">
+
+<img src="frontend/public/favicon.svg" width="88" height="88" alt="Quire icon">
+
 # Quire
 
-A self-hosted knowledge base. You organise pages into spaces and nest sub-pages, and you edit them visually with a block editor. Every page is still a plain Markdown file on your server.
+**A self-hosted knowledge base where every page is a plain Markdown file.**
 
-Quire is one of three self-hosted apps from Odd Omens that are made to work together: **Quire** for notes and documents, [Coffer](https://github.com/OddOmens/Coffer) for files, and [Docket](https://github.com/OddOmens/Docket) for tracking work. Quire backs itself up into Coffer.
+Spaces, nested pages and a visual block editor, with databases, formulas, forms, search that answers questions, history and encrypted backups. One container, your server, your files.
 
-**Writing**
+[![Latest release](https://img.shields.io/github/v/release/OddOmens/Quire?sort=semver&label=release&color=000)](https://github.com/OddOmens/Quire/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/OddOmens/Quire/ci.yml?branch=main&label=CI)](https://github.com/OddOmens/Quire/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-000)](LICENSE)
+[![Image](https://img.shields.io/badge/image-ghcr.io%2Foddomens%2Fquire-000?logo=docker&logoColor=white)](https://github.com/OddOmens/Quire/pkgs/container/quire)
+![Platforms](https://img.shields.io/badge/linux-amd64%20%7C%20arm64-000)
+
+[Run it](#run-it) · [Features](#features) · [Security](#security) · [Configuration](#configuration) · [API](#api) · [Changelog](CHANGELOG.md)
+
+<br>
+
+<img src="docs/screenshots/page.png" alt="A Quire page with a callout, a table with dates, a task list and a Mermaid diagram" width="900">
+
+</div>
+
+## The Odd Omens family
+
+Three self-hosted apps made to work together. Each runs on its own; together they cover notes, files and work.
+
+| | App | For |
+| :---: | --- | --- |
+| 📜 | **Quire** | Notes, docs and databases, as Markdown files |
+| 🗄️ | [Coffer](https://github.com/OddOmens/Coffer) | Files, previews and share links, with encrypted cloud drives. Quire backs itself up into Coffer |
+| ✅ | [Docket](https://github.com/OddOmens/Docket) | Features, bugs and tasks across all your products, with an MCP server |
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ✍️ Writing
 
 - **Spaces and nested pages.** Each space is a folder, each page is a `.md` file, and sub-pages live in a folder named after their parent.
 - **Visual editor.** Press `/` for blocks: headings, lists, to-dos, quotes, callouts, toggles, code with syntax highlighting, tables, math (KaTeX), Mermaid diagrams, images, video, audio, PDF previews, file attachments, web bookmarks, embeds (YouTube, Figma, Google Docs and more) and dividers. Select text for the formatting toolbar.
 - **Links and backlinks.** Type `[[` to link a page. Each page's side panel lists the pages that link to it. Renames and moves rewrite links for you.
 - **Databases, formulas and forms.** Turn any page into a database with typed columns, table, board, calendar, gallery and chart views, spreadsheet-style formulas, and forms that collect rows. The rows are a plain `.csv` file beside the page. See [Databases](#databases).
 
-**Finding things**
+</td>
+<td width="50%" valign="top">
+
+### 🔎 Finding things
 
 - **Search, tags, graph.** `⌘K` searches page titles and full text, and lists the sections that fit best: other forms of a word (`bit`, `bite`), a misspelling or a word typed without its apostrophe still find the page. `#tags` work anywhere on a page. Each space has a graph of how its pages link together.
 - **Ask.** Type a question in plain words (`how often should I change the oil?`) and get the section of your pages that answers it, with the page's warnings first and related pages below. It is search, not AI: nothing is written for you, nothing leaves the server, and when your pages don't cover something it says which words it couldn't find. Folders named for your things (`Vehicles/2015 Honda CR-V`, `Devices/MacBook Air`) answer to `my Honda`, `the SUV` or `my laptop`. A page with a `source:` line in its front matter counts as reference material, and your own guides are shown before it.
@@ -19,20 +56,37 @@ Quire is one of three self-hosted apps from Odd Omens that are made to work toge
 - **Missing links.** A space's overview lists `[[links]]` to pages that don't exist yet, with a button to create each one.
 - **Calendar.** One calendar of every dated row across your databases.
 
-**Keeping it safe**
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🛡️ Keeping it safe
 
 - **History and trash.** Page versions you can restore, including changes made to the files outside Quire. Deleted pages and spaces stay in the trash for 30 days. A page deleted or moved by something other than Quire keeps its history, and the trash lists it under **Deleted outside Quire**.
 - **Backups to [Coffer](https://github.com/OddOmens/Coffer)**, encrypted by Coffer, on a schedule. See [Backups with Coffer](#backups-with-coffer).
 - **Secret warnings.** If a page looks like it holds a password, token or private key, Quire warns you, since pages are plain text and copied into backups.
 - **Sign-in** with a password and optional two-factor codes. See [Security](#security).
 
-**Everything else**
+</td>
+<td width="50%" valign="top">
+
+### 🧰 Everything else
 
 - **Sharing.** Publish a single page read-only to anyone with the link.
 - **Import** Markdown folders, an Obsidian vault, or a Notion or Docmost export. See [Import](#import).
 - **Attachments manager** to find and clear out files no page uses. See [Attachments](#attachments).
 - **Live sync.** Open tabs update when you edit on another device, or when the files change on disk.
-- **Works on phones** as an installable web app.
+- **Works on phones** as an installable web app, with an offline mode.
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+<img src="docs/screenshots/database.png" alt="A Quire database in table view with currency, select and date columns and a sum" width="49%">
+<img src="docs/screenshots/home.png" alt="Quire's home screen with three spaces and recently updated pages" width="49%">
+</p>
 
 **You need** Docker with Compose on any Linux machine (x86-64 or ARM64). Quire is for one person: a single account, with share links and public forms for anyone else.
 
@@ -200,6 +254,18 @@ Quire is built to run for years without attention:
 
 ## Security
 
+Quire keeps one person's notes behind one account. In short:
+
+| | |
+| --- | --- |
+| **In transit** | Serve Quire over HTTPS. Tailscale Serve (shown in [Run it](#run-it)) does this for you: with current browsers it uses TLS 1.3 and the hybrid post-quantum key exchange X25519MLKEM768, which keeps recorded traffic from being decrypted later by a quantum computer. Quire itself listens on plain HTTP, on `127.0.0.1` by default |
+| **Sign-in** | Argon2id password hashes, optional TOTP two-factor with recovery codes, lockouts against guessing |
+| **Sessions** | Random 256-bit tokens, stored only as hashes, in `HttpOnly` `SameSite=Lax` cookies |
+| **At rest** | Not encrypted by Quire: pages are plain Markdown on disk. Use an encrypted disk (see below) |
+| **Backups** | Encrypted by [Coffer](https://github.com/OddOmens/Coffer) (AES-256-GCM) when they go to an encrypted drive |
+
+The details:
+
 - **Passwords** are hashed with Argon2id. There's a minimum length, and changing the password signs out every other device.
 - **Two-factor sign-in** uses TOTP from any authenticator app, with ten single-use recovery codes. A code can't be reused.
 - **Sessions** are random 256-bit tokens stored only as hashes. You can see and revoke each device under Settings → Devices. They expire after 60 days without use.
@@ -273,6 +339,9 @@ You can edit the files with anything else; Quire picks up the changes and keeps 
 
 The web UI uses a JSON API that a native app can use as-is. Sign in with `POST /api/auth/login {"password", "code", "device"}`. `code` is the TOTP or recovery code when two-factor is on; if it's missing, the response is `401` with `"twoFactor": true`. Sign-in returns a `token`; send it as `Authorization: Bearer <token>`. `GET /api/auth/session` says whether you're signed in; when you are, it also lists `warnings` (`{id, message, section}`) that need your attention.
 
+<details>
+<summary><b>All endpoints</b></summary>
+
 | | |
 | --- | --- |
 | `GET /api/spaces`, `POST /api/spaces`, `PATCH`/`DELETE /api/spaces/{name}` | Spaces, in your order: `name`, `description`, `color` (`#rrggbb`) and `icon` (a Lucide icon name like `book-open`; `""` clears it, left out on spaces without one). Once you've arranged them, a new space goes last |
@@ -308,6 +377,8 @@ The web UI uses a JSON API that a native app can use as-is. Sign in with `POST /
 | `POST /api/tables/{path}/forms/{id}/submit` | Answer a form `{answers}`; `400` with `problems` by column id |
 | `GET`/`POST /api/form-links`, `DELETE /api/form-links/{token}` | Public form links |
 | `GET /api/calendar?from=&to=` | Rows on every database's calendar views between two dates |
+
+</details>
 
 Send `X-Timezone` (an IANA name like `America/Chicago`) so `TODAY()` and creation times use your zone.
 
