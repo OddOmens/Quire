@@ -4,6 +4,21 @@ All notable changes to Quire. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
+### Security
+
+- **Updated `ws`** (used only by the frontend's build and test tools) for GHSA-37g9-w4hg-h9qr, a memory-exhaustion denial of service.
+- **Updated React Router** to 8.5.3, past the React Router advisories GHSA-2rq8-3rm6-2w8f and GHSA-qhgm-jj2j-75wj. Quire uses React Router only in the browser, without server rendering, so it was not exposed to the server-side one.
+
+### Changed
+
+- **Dependencies:** Go modules `golang.org/x/crypto` 0.59.0, `golang.org/x/net` 0.62.0 and `modernc.org/sqlite` 1.63.0; the editor (Tiptap 3.35, CodeMirror), Mermaid 12.4, DOMPurify 3.5, Vite 8.4 and other minor frontend updates; GitHub Actions `setup-go` 7.1.0 and `login-action` 4.8.0.
+
+### Docs
+
+- **A new README:** screenshots, a feature overview, the Odd Omens app family, and a security summary that says plainly what is and isn't encrypted, including the post-quantum HTTPS you get behind Tailscale Serve.
+
 ## [0.1.0] - 2026-11-25
 
 First public release.
@@ -21,5 +36,6 @@ First public release.
 - **Sign-in** with a password and optional two-factor codes; secret warnings for pages that look like they hold a password or key.
 - Images for x86-64 and ARM64 on GitHub Container Registry: `ghcr.io/oddomens/quire`.
 
-[Unreleased]: https://github.com/OddOmens/Quire/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OddOmens/Quire/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/OddOmens/Quire/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/OddOmens/Quire/releases/tag/v0.1.0
