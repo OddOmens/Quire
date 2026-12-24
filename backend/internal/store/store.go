@@ -146,6 +146,7 @@ CREATE INDEX aliases_src ON aliases(src);
 
 type Store struct {
 	db    *sql.DB
+	file  string
 	spell spelling
 }
 
@@ -160,7 +161,7 @@ func Open(file string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
-	return &Store{db: db}, nil
+	return &Store{db: db, file: file}, nil
 }
 
 func migrate(db *sql.DB) error {

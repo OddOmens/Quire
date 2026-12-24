@@ -398,3 +398,96 @@ func TestSavedPasswordStaysWithItsServer(t *testing.T) {
 		}
 	}
 }
+
+// A run takes a database snapshot only when the database changed since the
+// last one, and only in the snapshot folder it was given: a missing folder
+// (a drive that didn't mount) fails the run instead of writing elsewhere.
+func TestSnapshotOnlyWhenDatabaseChanged(t *testing.T) {
+	url, root := fakeCoffer(t)
+	m, _, st, dataDir := setup(t)
+	ctx := context.Background()
+	snapDir := filepath.Join(t.TempDir(), "staging")
+	if err := os.Mkdir(snapDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	m.SetSnapshotDir(snapDir)
+	cfg := Config{URL: url, Username: "alex", Password: "app-password", Folder: "Vault R2/Backups/Quire", Hours: 24}
+	if err := m.Save(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.RunNow(ctx); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	out := filepath.Join(root, "Vault R2", "Backups", "Quire", "quire.db")
+	if _, err := os.Stat(out); err != nil {
+		t.Fatal("database not backed up")
+	}
+	if _, err := os.Stat(filepath.Join(dataDir, "backup-snapshot.db")); err == nil {
+		t.Fatal("snapshot written to the data folder")
+	}
+	if entries, _ := os.ReadDir(snapDir); len(entries) != 0 {
+		t.Fatalf("snapshot left behind: %v", entries)
+	}
+
+	// Nothing changed: no snapshot, so the missing folder doesn't matter.
+	if err := os.Remove(snapDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.RunNow(ctx); err != nil {
+		t.Fatalf("unchanged run took a snapshot: %v", err)
+	}
+
+	// A change needs a snapshot, and the folder isn't there.
+	if _, _, err := st.CreateSession("Phone", "127.0.0.1", "test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.RunNow(ctx); err == nil || !strings.Contains(err.Error(), "isn't there") {
+		t.Fatalf("missing snapshot folder: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dataDir, "backup-snapshot.db")); err == nil {
+		t.Fatal("fell back to the data folder")
+	}
+
+	// With the folder back, the run succeeds; a session-only change leaves
+	// the backed-up copy as it was, since sessions are dropped from it.
+	if err := os.Mkdir(snapDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.RunNow(ctx); err != nil {
+		t.Fatalf("run with folder back: %v", err)
+	}
+	if s := m.Status(); s.Uploaded != 0 {
+		t.Fatalf("session-only change re-sent the database: %+v", s)
+	}
+}
+
+// The snapshot carries no sessions and no pending 2FA secret, and the dropped
+// rows aren't left readable in the file.
+func TestSnapshotScrubsSessions(t *testing.T) {
+	_, _, st, _ := setup(t)
+	token, _, err := st.CreateSession("unique-device-xyz", "127.0.0.1", "unique-agent-string-xyz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap := filepath.Join(t.TempDir(), "snap.db")
+	if err := st.Snapshot(snap); err != nil {
+		t.Fatal(err)
+	}
+	raw := read(t, snap)
+	if strings.Contains(raw, "unique-device-xyz") || strings.Contains(raw, "unique-agent-string-xyz") || strings.Contains(raw, token) {
+		t.Fatal("session data readable in the snapshot")
+	}
+	db, err := sql.Open("sqlite", snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var n int
+	if err := db.QueryRow(`PRAGMA integrity_check`).Scan(new(string)); err != nil {
+		t.Fatal(err)
+	}
+	db.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d sessions in the snapshot", n)
+	}
+}

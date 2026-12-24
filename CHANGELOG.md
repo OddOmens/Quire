@@ -4,6 +4,11 @@ All notable changes to Quire. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+
+- Backups take a database snapshot only when the database changed since the last one, and write it once instead of twice. An hourly backup of an idle Quire no longer rewrites the whole database every hour.
+- `QUIRE_SNAPSHOT_DIR` puts that temporary snapshot on another disk.
+
 ## [0.1.1] - 2026-12-04
 
 ### Security

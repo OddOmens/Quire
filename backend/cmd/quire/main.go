@@ -122,6 +122,10 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("backups: %w", err)
 	}
+	// Optional: write the database snapshot for backups on another disk.
+	if dir := strings.TrimSpace(os.Getenv("QUIRE_SNAPSHOT_DIR")); dir != "" {
+		bk.SetSnapshotDir(dir)
+	}
 	srv := server.New(cfg, v, st, bk, webui.FS(), log)
 	if err := srv.Seed(); err != nil {
 		log.Warn("write starter pages", "err", err)

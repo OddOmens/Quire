@@ -87,6 +87,13 @@ type state struct {
 
 type Manager struct {
 	dataDir string
+	// snapDir is where the database snapshot is written before it's sent;
+	// dataDir unless SetSnapshotDir points it elsewhere (another disk).
+	snapDir string
+	// dbStamp is the database's change stamp when the last snapshot that
+	// matched the backup was taken; while it's unchanged, runs skip the
+	// snapshot. Kept in memory only, so a restart always takes a fresh one.
+	dbStamp string
 	version string
 	vault   *vault.Vault
 	store   *store.Store
@@ -125,6 +132,16 @@ func New(dataDir, version string, v *vault.Vault, st *store.Store, log *slog.Log
 		return nil, err
 	}
 	return m, nil
+}
+
+// SetSnapshotDir writes database snapshots to dir instead of the data
+// folder, so a full copy of the database is never written to a disk that
+// shouldn't hold backups. The folder must already exist: a missing one (a
+// drive that didn't mount) fails the run instead of falling back.
+func (m *Manager) SetSnapshotDir(dir string) {
+	m.mu.Lock()
+	m.snapDir = dir
+	m.mu.Unlock()
 }
 
 func (m *Manager) configFile() string { return filepath.Join(m.dataDir, "backup.json") }
@@ -619,6 +636,7 @@ func (m *Manager) run(ctx context.Context, cfg Config) error {
 	if m.st.Target != target {
 		// A new destination starts from nothing.
 		m.st.Target, m.st.Files, m.st.DBHash = target, map[string]fileStamp{}, ""
+		m.dbStamp = ""
 	}
 	sent := m.st.Files
 	m.st.Status.Uploaded, m.st.Status.Deleted, m.st.Status.Bytes, m.st.Status.HeldDeletes = 0, 0, 0, 0
@@ -712,8 +730,48 @@ func (m *Manager) run(ctx context.Context, cfg Config) error {
 		m.log.Warn("tidy old deleted files in the backup", "err", err)
 	}
 
-	// The database, as a consistent snapshot.
-	snap := filepath.Join(m.dataDir, "backup-snapshot.db")
+	// The database, as a consistent snapshot, unless nothing in it has
+	// changed since the copy the backup already holds.
+	if err := m.sendDB(ctx, d, &uploaded, &bytes); err != nil {
+		return err
+	}
+
+	manifest, _ := json.MarshalIndent(map[string]any{
+		"app":      "Quire",
+		"version":  m.version,
+		"created":  time.Now().UTC().Format(time.RFC3339),
+		"files":    len(files),
+		"notes":    "notes/ holds the vault: copy it into QUIRE_NOTES_DIR",
+		"database": "quire.db holds your account, page history and share links: copy it into QUIRE_DATA_DIR",
+	}, "", "  ")
+	if err := d.put(ctx, "backup.json", strings.NewReader(string(manifest)), int64(len(manifest))); err != nil {
+		return err
+	}
+
+	m.mu.Lock()
+	m.st.Status.Files, m.st.Status.Uploaded, m.st.Status.Deleted, m.st.Status.Bytes = len(files), uploaded, deleted, bytes
+	m.mu.Unlock()
+	if unmoved > 0 {
+		return fmt.Errorf("%d removed files couldn't be moved into deleted/ in Coffer, so they were left in the backup: %w", unmoved, moveErr)
+	}
+	return nil
+}
+
+// sendDB snapshots the database and uploads it when it differs from the copy
+// in the backup. Taking a snapshot writes the whole database, so it's skipped
+// while the database's change stamp hasn't moved since the last one.
+func (m *Manager) sendDB(ctx context.Context, d *dav, uploaded *int, bytes *int64) error {
+	stamp, stampErr := m.store.ChangeStamp()
+	m.mu.Lock()
+	dir, skip := cmp.Or(m.snapDir, m.dataDir), stampErr == nil && stamp != "" && stamp == m.dbStamp && m.st.DBHash != ""
+	m.mu.Unlock()
+	if skip {
+		return nil
+	}
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		return fmt.Errorf("the snapshot folder %s isn't there (is its drive mounted?)", dir)
+	}
+	snap := filepath.Join(dir, "backup-snapshot.db")
 	defer os.Remove(snap)
 	if err := m.store.Snapshot(snap); err != nil {
 		return fmt.Errorf("snapshot the database: %w", err)
@@ -735,27 +793,13 @@ func (m *Manager) run(ctx context.Context, cfg Config) error {
 		m.mu.Lock()
 		m.st.DBHash = hash
 		m.mu.Unlock()
-		uploaded++
-		bytes += size
+		*uploaded++
+		*bytes += size
 	}
-
-	manifest, _ := json.MarshalIndent(map[string]any{
-		"app":      "Quire",
-		"version":  m.version,
-		"created":  time.Now().UTC().Format(time.RFC3339),
-		"files":    len(files),
-		"notes":    "notes/ holds the vault: copy it into QUIRE_NOTES_DIR",
-		"database": "quire.db holds your account, page history and share links: copy it into QUIRE_DATA_DIR",
-	}, "", "  ")
-	if err := d.put(ctx, "backup.json", strings.NewReader(string(manifest)), int64(len(manifest))); err != nil {
-		return err
-	}
-
-	m.mu.Lock()
-	m.st.Status.Files, m.st.Status.Uploaded, m.st.Status.Deleted, m.st.Status.Bytes = len(files), uploaded, deleted, bytes
-	m.mu.Unlock()
-	if unmoved > 0 {
-		return fmt.Errorf("%d removed files couldn't be moved into deleted/ in Coffer, so they were left in the backup: %w", unmoved, moveErr)
+	if stampErr == nil {
+		m.mu.Lock()
+		m.dbStamp = stamp
+		m.mu.Unlock()
 	}
 	return nil
 }

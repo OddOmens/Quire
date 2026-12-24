@@ -290,6 +290,7 @@ The details:
 | `QUIRE_TRASH_DAYS` | `30` | How long deleted pages stay restorable |
 | `QUIRE_TRUSTED_PROXIES` | (none) | CIDRs allowed to set `X-Forwarded-For`; loopback is always trusted |
 | `QUIRE_SCAN_INTERVAL` | `10s` | How often to pick up edits made outside Quire |
+| `QUIRE_SNAPSHOT_DIR` | (data folder) | Where backups write their temporary database snapshot; it must exist, so a drive that didn't mount fails the backup instead of filling the data disk |
 | `QUIRE_PASSWORD`, `QUIRE_NAME` | (none) | Create the account on first start, skipping the setup screen |
 | `QUIRE_LISTEN` | `:8080` | Listen address inside the container |
 | `QUIRE_PUBLIC_LISTEN` | (none) | A second address that serves only public forms; off unless set (see [Forms](#forms)) |

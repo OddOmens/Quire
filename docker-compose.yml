@@ -32,6 +32,8 @@ services:
       QUIRE_TRUSTED_PROXIES: ${QUIRE_TRUSTED_PROXIES:-}
       # Serves only public forms on a second address; off unless set.
       QUIRE_PUBLIC_LISTEN: ${QUIRE_PUBLIC_LISTEN:-}
+      # Where backups write their temporary database snapshot (mount it too).
+      QUIRE_SNAPSHOT_DIR: ${QUIRE_SNAPSHOT_DIR:-}
     volumes:
       - ${QUIRE_NOTES_DIR:-./notes}:/notes
       - ${QUIRE_DATA_DIR:-./data}:/data
